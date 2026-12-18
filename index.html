@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>CU부곡스타점</title>
+<title>CU 부곡스타점</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -67,7 +67,7 @@ button:disabled{opacity:.6}
 <body>
 <div class="wrap">
 <div class="stripe"></div>
-<h1 id="title" tabindex="0">CU부곡스타점</h1>
+<h1 id="title" tabindex="0">CU 부곡스타점</h1>
 <p class="lead"><span class="dot" id="dot"></span><span id="st">연결 중</span></p>
 <div id="setup" class="banner hide"><p>코드의 FIREBASE_CONFIG와 ROOM을 내 설정으로 바꿔야 동작해요.</p></div>
 
@@ -111,7 +111,7 @@ const ROOM="cu_e7gpan0w1n9kkq";
 const GROUPS=[["a","체크리스트"]];
 const DEF={a:["유니폼·명찰 착용, 손 씻기","이전 근무자에게 인수인계 듣기","시재 확인(전 근무자와 함께)","포스기와 카드 단말기 확인","유통기한 임박 상품 확인","손님께 먼저 인사하기","멤버십·할인 여부 묻기","음료·간편식 진열 채우기","계산대 주변과 바닥 정리","폐기 상품 정리","진열대 앞으로 당기기","쓰레기통 비우기","정산하고 시재 확인","다음 근무자에게 전달할 내용 메모"]};
 const OK=!FIREBASE_CONFIG.apiKey.startsWith("여기")&&!ROOM.startsWith("여기");
-let S={},R={},listsExist=false,editing=false,db=null,RA=0,OFF=0,rt=null;
+let S={},R={},listsExist=false,editing=false,db=null,RA=0,OFF=0,rt=null,curDate=null,DKEYS=[],legacyFmt=false;
 GROUPS.forEach(([k])=>S[k]=DEF[k].map(t=>({t,d:false})));
 const $=id=>document.getElementById(id);
 const nowMs=()=>Date.now()+OFF;
@@ -124,7 +124,18 @@ function arm(){clearTimeout(rt);const w=RA-nowMs();if(w>0)rt=setTimeout(()=>rend
 const errMsg=e=>{$('werr').textContent=String(e).includes('PERMISSION')?'저장 권한이 없어요. 데이터베이스 규칙과 저장 경로(ROOM)를 확인하세요.':'저장하지 못했어요. 연결을 확인하세요.'};
 const run=p=>{$('werr').textContent='';return Promise.resolve(p).catch(errMsg)};
 
-function saveGroup(){if(!db)return;return run(set(ref(db,ROOM+'/lists'),{a:S.a,n:S.a.length}))}
+/* 저장 모양: lists → 날짜 → "01 항목" : "체크한 시각" (한국표준시). 퇴근 후 초기화되면 다음 체크부터 새 날짜로 기록 */
+const BAD={'.':'．','$':'＄','#':'＃','[':'［',']':'］','/':'／'};
+const mkKey=(t,i)=>String(i+1).padStart(2,'0')+' '+t.replace(/[.$#\[\]\/]/g,c=>BAD[c]);
+const maxTs=()=>Math.max(0,...S.a.map(o=>{const t=unkst(o.d);return t>1?t:0}));
+const isStale=()=>RA&&nowMs()>=RA&&maxTs()>0&&maxTs()<RA;
+function newDateKey(){const base=kst(nowMs()).slice(0,10);let k=base,n=2;while(DKEYS.includes(k))k=base+' ('+(n++)+')';return k}
+function ensureFresh(){if(isStale()){S.a.forEach(o=>o.d=false);curDate=newDateKey()}else if(!curDate)curDate=newDateKey()}
+function saveGroup(){if(!db)return;ensureFresh();const o={};
+S.a.forEach((it,i)=>{const ts=unkst(it.d);o[mkKey(it.t,i)]=ts>1?kst(ts):'미체크'});
+if(!S.a.length)o['비어 있음']='';
+if(legacyFmt){legacyFmt=false;return run(set(ref(db,ROOM+'/lists'),{[curDate]:o}))}
+return run(set(ref(db,ROOM+'/lists/'+curDate),o))}
 
 function render(){const root=$('lists');root.innerHTML='';root.className=editing?'edit':'';
 GROUPS.forEach(([k,name])=>{const c=document.createElement('section');c.className='card';
@@ -132,17 +143,17 @@ const h=document.createElement('h2');h.textContent=name;c.append(h);
 if(!S[k].length){const e=document.createElement('div');e.className='empty';e.textContent='할 일이 없어요.';c.append(e)}
 S[k].forEach((o,i)=>{const r=document.createElement('div');r.className='it';const id=k+i;
 const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=isOn(o);cb.disabled=!editing;
-cb.onchange=()=>{o.d=cb.checked?kst(nowMs()):false;saveGroup(k);upd()};
+cb.onchange=()=>{ensureFresh();o.d=cb.checked?kst(nowMs()):false;saveGroup();upd()};
 const lb=document.createElement('label');lb.htmlFor=id;lb.textContent=o.t;r.append(cb,lb);
 if(editing){[['▲',-1,'위로'],['▼',1,'아래로']].forEach(([ch,dir,w])=>{const m=document.createElement('button');m.className='del mv';m.textContent=ch;m.setAttribute('aria-label',o.t+' '+w+' 이동');
-const j=i+dir;m.disabled=j<0||j>=S[k].length;m.onclick=()=>{[S[k][i],S[k][j]]=[S[k][j],S[k][i]];saveGroup(k);render()};r.append(m)});
+const j=i+dir;m.disabled=j<0||j>=S[k].length;m.onclick=()=>{ensureFresh();[S[k][i],S[k][j]]=[S[k][j],S[k][i]];saveGroup();render()};r.append(m)});
 const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',o.t+' 삭제');
-x.onclick=()=>{S[k].splice(i,1);saveGroup(k);render()};r.append(x)}
+x.onclick=()=>{ensureFresh();S[k].splice(i,1);saveGroup();render()};r.append(x)}
 c.append(r)});
 if(editing){const f=document.createElement('form');f.className='add';
 const inp=document.createElement('input');inp.type='text';inp.placeholder='할 일 추가';inp.maxLength=80;inp.setAttribute('aria-label',name+'에 할 일 추가');
 const b=document.createElement('button');b.type='submit';b.className='btn';b.textContent='추가';
-f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v)return;S[k].push({t:v,d:false});saveGroup(k);render()};
+f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S[k].length>=99)return;ensureFresh();S[k].push({t:v,d:false});saveGroup();render()};
 f.append(inp,b);c.append(f)}
 root.append(c)});
 $('banner').classList.toggle('hide',!editing);upd();drawCal()}
@@ -201,7 +212,13 @@ const app=initializeApp(FIREBASE_CONFIG);db=getDatabase(app);
 onValue(ref(db,'.info/connected'),s=>{const on=!!s.val();$('dot').classList.toggle('on',on);$('st').textContent=on?'실시간 연결됨':'연결 끊김'});
 onValue(ref(db,ROOM+'/lists'),snap=>{listsExist=snap.exists();const v=snap.val()||{};
 const toArr=raw=>raw?(Array.isArray(raw)?raw:Object.values(raw)).filter(Boolean):[];
-S.a=listsExist?[...toArr(v.a),...toArr(v.b),...toArr(v.c)]:DEF.a.map(t=>({t,d:false}));render()});
+const parse=o=>Object.entries(o||{}).filter(([k])=>/^\d\d /.test(k)).sort((x,y)=>x[0].localeCompare(y[0])).map(([k,val])=>({t:k.slice(3),d:unkst(val)>1?val:false}));
+DKEYS=Object.keys(v).filter(k=>/^\d{4}-\d\d-\d\d/.test(k)).sort();legacyFmt=false;curDate=null;
+if(!listsExist)S.a=DEF.a.map(t=>({t,d:false}));
+else if(DKEYS.length){curDate=DKEYS[DKEYS.length-1];S.a=parse(v[curDate])}
+else if(typeof v.a==='object'||typeof v.b==='object'||typeof v.c==='object'){legacyFmt=true;S.a=[...toArr(v.a),...toArr(v.b),...toArr(v.c)]}
+else{legacyFmt=true;S.a=parse(v)}
+render()});
 onValue(ref(db,ROOM+'/records'),snap=>{R=snap.val()||{};drawCal()});
 onValue(ref(db,'.info/serverTimeOffset'),s=>{OFF=s.val()||0});
 onValue(ref(db,ROOM+'/resetAt'),s=>{RA=unkst(s.val());arm();render()});
