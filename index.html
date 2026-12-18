@@ -72,8 +72,7 @@ button:disabled{opacity:.6}
 <div id="setup" class="banner hide"><p>코드의 FIREBASE_CONFIG와 ROOM을 내 설정으로 바꿔야 동작해요.</p></div>
 
 <div id="banner" class="banner hide">
-<p>편집 모드: 바꾼 내용이 바로 링크를 가진 모두에게 저장돼요.</p>
-<div class="row"><button class="btn" id="done">편집 끝내기</button><button class="btn ghost" id="rst">체크만 지우기</button></div>
+<div class="row"><button class="btn" id="done">저장</button><button class="btn ghost" id="rst">체크만 지우기</button></div>
 <div class="err" id="werr"></div>
 </div>
 
@@ -116,8 +115,11 @@ let S={},R={},listsExist=false,editing=false,db=null,RA=0,OFF=0,rt=null;
 GROUPS.forEach(([k])=>S[k]=DEF[k].map(t=>({t,d:false})));
 const $=id=>document.getElementById(id);
 const nowMs=()=>Date.now()+OFF;
+/* 데이터베이스에는 한국표준시 문자열(예: 2026-12-18 23:45:12)로 기록 */
+const kst=ms=>new Date(ms+9*36e5).toISOString().slice(0,19).replace('T',' ');
+const unkst=v=>typeof v==='string'?(Date.parse(v.replace(' ','T')+'+09:00')||0):(v===true?1:(+v||0));
 /* 체크는 '체크한 시각'으로 저장. 퇴근 기록 3분 뒤(RA)가 지나면 그 이전에 한 체크는 해제된 것으로 보임 */
-const isOn=o=>{const ts=o.d===true?1:(+o.d||0);return ts>0&&!(RA&&nowMs()>=RA&&ts<RA)};
+const isOn=o=>{const ts=unkst(o.d);return ts>0&&!(RA&&nowMs()>=RA&&ts<RA)};
 function arm(){clearTimeout(rt);const w=RA-nowMs();if(w>0)rt=setTimeout(()=>render(),w+300)}
 const errMsg=e=>{$('werr').textContent=String(e).includes('PERMISSION')?'저장 권한이 없어요. 데이터베이스 규칙과 저장 경로(ROOM)를 확인하세요.':'저장하지 못했어요. 연결을 확인하세요.'};
 const run=p=>{$('werr').textContent='';return Promise.resolve(p).catch(errMsg)};
@@ -130,7 +132,7 @@ const h=document.createElement('h2');h.textContent=name;c.append(h);
 if(!S[k].length){const e=document.createElement('div');e.className='empty';e.textContent='할 일이 없어요.';c.append(e)}
 S[k].forEach((o,i)=>{const r=document.createElement('div');r.className='it';const id=k+i;
 const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=isOn(o);cb.disabled=!editing;
-cb.onchange=()=>{o.d=cb.checked?nowMs():false;saveGroup(k);upd()};
+cb.onchange=()=>{o.d=cb.checked?kst(nowMs()):false;saveGroup(k);upd()};
 const lb=document.createElement('label');lb.htmlFor=id;lb.textContent=o.t;r.append(cb,lb);
 if(editing){[['▲',-1,'위로'],['▼',1,'아래로']].forEach(([ch,dir,w])=>{const m=document.createElement('button');m.className='del mv';m.textContent=ch;m.setAttribute('aria-label',o.t+' '+w+' 이동');
 const j=i+dir;m.disabled=j<0||j>=S[k].length;m.onclick=()=>{[S[k][i],S[k][j]]=[S[k][j],S[k][i]];saveGroup(k);render()};r.append(m)});
@@ -176,11 +178,11 @@ f.onsubmit=e=>{e.preventDefault();const v={in:q('fi').value,out:q('fo').value,br
 if(!db)return;const prevOut=(R[sel]||{}).out;
 run((v.in||v.out||v.memo)?set(ref(db,ROOM+'/records/'+sel),v):remove(ref(db,ROOM+'/records/'+sel)));
 const t=new Date(),y=new Date(t.getTime()-864e5);
-if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||sel===ds(y.getFullYear(),y.getMonth(),y.getDate())))run(set(ref(db,ROOM+'/resetAt'),nowMs()+180000))};
+if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||sel===ds(y.getFullYear(),y.getMonth(),y.getDate())))run(set(ref(db,ROOM+'/resetAt'),kst(nowMs()+180000)))};
 q('xd').onclick=()=>{if(db)run(remove(ref(db,ROOM+'/records/'+sel)))}}
 $('pm').onclick=()=>{M--;if(M<0){M=11;Y--}drawCal()};$('nm').onclick=()=>{M++;if(M>11){M=0;Y++}drawCal()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal')});
+$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('rst').classList.toggle('hide',b.dataset.t==='cal')});
 
 /* 제목 길게 누르기 → 로그인 → 편집 */
 function toggleEdit(){editing=!editing;render()}
@@ -202,7 +204,7 @@ const toArr=raw=>raw?(Array.isArray(raw)?raw:Object.values(raw)).filter(Boolean)
 S.a=listsExist?[...toArr(v.a),...toArr(v.b),...toArr(v.c)]:DEF.a.map(t=>({t,d:false}));render()});
 onValue(ref(db,ROOM+'/records'),snap=>{R=snap.val()||{};drawCal()});
 onValue(ref(db,'.info/serverTimeOffset'),s=>{OFF=s.val()||0});
-onValue(ref(db,ROOM+'/resetAt'),s=>{RA=+s.val()||0;arm();render()});
+onValue(ref(db,ROOM+'/resetAt'),s=>{RA=unkst(s.val());arm();render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
 render();
