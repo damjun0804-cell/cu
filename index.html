@@ -62,7 +62,21 @@ button:disabled{opacity:.6}
 .fld{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:2px}
 .fld input{width:120px}
 .big{font-size:22px;font-weight:900}
+
+.cg-q{width:100%;font-size:18px}
+.cg-res{padding:10px 0;border-bottom:1px dashed var(--line)}
+.cg-res:last-child{border:0}
+.cg-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cg-loc{background:var(--tint);color:var(--purple);padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.cg-res mark{background:var(--tint);color:var(--purple);border-radius:3px}
+.cg-grid{display:grid;gap:3px;margin-top:8px}
+.cg-cell{height:18px;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
+.cg-cell.cg-hit{background:var(--green);border-color:var(--green)}
+.cg-al{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cg-chip{font-size:12px;padding:1px 9px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
+.cg-chip.on{border-color:var(--purple);color:var(--purple)}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -76,7 +90,7 @@ button:disabled{opacity:.6}
 <div class="err" id="werr"></div>
 </div>
 
-<nav role="tablist"><button role="tab" aria-selected="true" data-t="chk">체크리스트</button><button role="tab" aria-selected="false" data-t="cal">달력</button></nav>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="chk">체크리스트</button><button role="tab" aria-selected="false" data-t="cal">달력</button><button role="tab" aria-selected="false" data-t="cig">담배 검색</button></nav>
 
 <div id="chk">
 <div class="top"><div class="bar"><i id="prog"></i></div><div id="pt" class="note"></div></div>
@@ -90,6 +104,14 @@ button:disabled{opacity:.6}
 <div class="grid" id="wds"></div><div class="grid" id="days" style="margin-top:4px"></div>
 <p class="note" id="msum" style="margin:10px 0 0"></p>
 </div>
+</div>
+<div id="cig" class="hide">
+<div class="card">
+<input id="cq" class="cg-q" type="text" placeholder="이름, 한 글자, 초성 (예: ㅇㅅ)" autocomplete="off" aria-label="담배 검색">
+<div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><span id="cinfo" class="note"></span><button class="btn ghost" id="creload" type="button">새로고침</button></div>
+<div id="cst" class="note"></div>
+</div>
+<div class="card" id="cres"></div>
 </div>
 </div>
 
@@ -193,7 +215,7 @@ if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||
 q('xd').onclick=()=>{if(db)run(remove(ref(db,ROOM+'/records/'+sel)))}}
 $('pm').onclick=()=>{M--;if(M<0){M=11;Y--}drawCal()};$('nm').onclick=()=>{M++;if(M>11){M=0;Y++}drawCal()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('rst').classList.toggle('hide',b.dataset.t==='cal')});
+$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('cig').classList.toggle('hide',b.dataset.t!=='cig');$('rst').classList.toggle('hide',b.dataset.t!=='chk');if(b.dataset.t==='cig'&&window.cigOpen)window.cigOpen()});
 
 /* 제목 길게 누르기 → 로그인 → 편집 */
 function toggleEdit(){editing=!editing;render()}
@@ -225,6 +247,144 @@ onValue(ref(db,ROOM+'/resetAt'),s=>{RA=unkst(s.val());arm();render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
 render();
+</script>
+<script>
+/* ===== 담배 검색: 이 저장소에 올려둔 xlsx 파일을 자동으로 찾아 사용 ===== */
+(function(){
+/* 파일명을 직접 지정하려면 여기에 적으세요 (예: '담배.xlsx'). 비워두면 자동 감지합니다. */
+const XLSX_FILE='';
+const FALLBACK=['담배.xlsx','cigarettes.xlsx','cigarette.xlsx','tobacco.xlsx','data.xlsx'];
+const CK='cu-cig-cache-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items=[],loaded=false,loading=false;
+
+const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho=c=>(c>="가"&&c<="힣")?CHO[Math.floor((c.charCodeAt(0)-44032)/588)]:c;
+const isJamo=c=>CHO.includes(c);
+function match(name,q){
+  const n=[...name.toLowerCase().replace(/\s/g,'')],k=[...q.toLowerCase().replace(/\s/g,'')];
+  if(!k.length)return -1;
+  for(let i=0;i+k.length<=n.length;i++){
+    let ok=true;
+    for(let j=0;j<k.length;j++){const a=n[i+j],b=k[j];if(!(a===b||(isJamo(b)&&cho(a)===b))){ok=false;break}}
+    if(ok)return i;
+  }
+  return -1;
+}
+const HEAD={name:['이름','품명','제품명','제품','상품명','상품','담배','name'],
+  zone:['구역','위치','선반','진열대','zone','location'],
+  row:['줄','행','단','row'],col:['칸','열','col'],
+  alias:['별명','별칭','약칭','애칭','alias']};
+function findCol(headers,keys){
+  const h=headers.map(x=>String(x||'').trim().toLowerCase());
+  for(const k of keys){const i=h.indexOf(k);if(i>=0)return i}
+  for(const k of keys){const i=h.findIndex(x=>x.includes(k));if(i>=0)return i}
+  return -1;
+}
+function parseBook(wb){
+  const out=[];let used=0;
+  for(const sn of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+    const hi=rows.findIndex(r=>findCol(r,HEAD.name)>=0);
+    if(hi<0)continue;used++;
+    const hd=rows[hi],ci={};for(const k in HEAD)ci[k]=findCol(hd,HEAD[k]);
+    const known=new Set(Object.values(ci).filter(i=>i>=0));
+    for(const r of rows.slice(hi+1)){
+      const name=String(r[ci.name]==null?'':r[ci.name]).trim();if(!name)continue;
+      const num=i=>{if(i<0)return null;const v=parseInt(r[i]);return isNaN(v)?null:v};
+      const extra=[];hd.forEach((h,i)=>{if(!known.has(i)&&String(h).trim()&&String(r[i]).trim()!=='')extra.push(String(h).trim()+': '+String(r[i]).trim())});
+      out.push({name,zone:ci.zone>=0?String(r[ci.zone]).trim():(wb.SheetNames.length>1?sn:''),row:num(ci.row),col:num(ci.col),extra:extra.join(' · '),
+        alias:ci.alias>=0?String(r[ci.alias]).split(/[,;/、，\n]+/).map(x=>x.trim()).filter(Boolean):[]});
+    }
+  }
+  if(!used)throw new Error('“이름” 열이 있는 머리글을 찾지 못했어요');
+  return out;
+}
+
+/* GitHub Pages 주소(사용자.github.io/저장소/)에서 저장소 최상위의 xlsx 목록을 찾음 */
+async function ghList(){
+  const h=location.hostname;if(!h.endsWith('.github.io'))return [];
+  const owner=h.split('.')[0];
+  const seg=location.pathname.split('/').filter(Boolean)[0];
+  const repo=(seg&&!seg.includes('.'))?seg:owner+'.github.io';
+  const r=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/contents/',{headers:{Accept:'application/vnd.github+json'}});
+  if(!r.ok)return [];
+  const j=await r.json();
+  return j.filter(f=>f.type==='file'&&/\.xlsx$/i.test(f.name)).map(f=>f.name);
+}
+const score=n=>/담배|cig|tobacco/i.test(n)?1:0;
+function setSt(t,err){const e=$('cst');e.textContent=t;e.className=err?'err':'note'}
+
+async function load(){
+  if(loading)return;loading=true;setSt('엑셀 파일을 찾는 중…');
+  try{
+    if(typeof XLSX==='undefined')throw new Error('엑셀 라이브러리를 불러오지 못했어요. 네트워크를 확인하세요');
+    let names=XLSX_FILE?[XLSX_FILE]:[];
+    if(!names.length){
+      try{names=await ghList()}catch(e){names=[]}
+      names.sort((a,b)=>score(b)-score(a));
+      FALLBACK.forEach(n=>{if(!names.includes(n))names.push(n)});
+    }
+    let lastErr='';
+    for(const n of names){
+      try{
+        const r=await fetch(encodeURI(n)+'?t='+Date.now(),{cache:'no-store'});
+        if(!r.ok)continue;
+        const data=parseBook(XLSX.read(await r.arrayBuffer(),{type:'array'}));
+        if(!data.length)continue;
+        items=data;loaded=true;
+        try{localStorage.setItem(CK,JSON.stringify({n,items}))}catch(_){}
+        setSt(n+' · '+items.length+'개 불러옴');render();return;
+      }catch(e){lastErr=e.message}
+    }
+    throw new Error(lastErr||'xlsx 파일을 찾지 못했어요');
+  }catch(err){
+    try{const c=JSON.parse(localStorage.getItem(CK)||'null');
+      if(c&&c.items&&c.items.length){items=c.items;loaded=true;setSt('최신 파일을 불러오지 못해 저장된 목록을 쓰고 있어요 ('+c.items.length+'개)',true);render();return}}catch(_){}
+    setSt('불러오기 실패: '+err.message+'. 이 프로그램과 같은 GitHub 저장소 최상위에 xlsx 파일이 있는지 확인하세요.',true);
+    render();
+  }finally{loading=false}
+}
+
+const aliasesOf=it=>it.alias||[];
+function hl(name,q){
+  const s=match(name,q);if(s<0)return esc(name);
+  const chars=[...name],map=[];chars.forEach((c,i)=>{if(!/\s/.test(c))map.push(i)});
+  const len=[...q.replace(/\s/g,'')].length,a=map[s],b=map[s+len-1];
+  return esc(chars.slice(0,a).join(''))+'<mark>'+esc(chars.slice(a,b+1).join(''))+'</mark>'+esc(chars.slice(b+1).join(''));
+}
+function locText(it){
+  const p=[];if(it.zone)p.push(it.zone);
+  if(it.row!=null)p.push(it.row+'줄');if(it.col!=null)p.push(it.col+'칸');
+  return p.join(' · ')||'위치 정보 없음';
+}
+function render(){
+  const q=$('cq').value.trim(),box=$('cres');
+  if(!items.length){box.innerHTML='<div class="empty">'+(loading?'불러오는 중…':'불러온 담배 목록이 없어요.')+'</div>';$('cinfo').textContent='';return}
+  if(!q){$('cinfo').textContent='총 '+items.length+'개';box.innerHTML='<div class="empty">검색어를 입력하세요.</div>';return}
+  const hits=items.filter(it=>match(it.name,q)>=0||aliasesOf(it).some(a=>match(a,q)>=0));
+  $('cinfo').textContent=hits.length+'개 찾음';
+  if(!hits.length){box.innerHTML='<div class="empty">결과가 없어요.</div>';return}
+  box.innerHTML=hits.slice(0,100).map(it=>{
+    let g='';
+    if(it.row!=null&&it.col!=null){
+      const zone=items.filter(x=>x.zone===it.zone&&x.row!=null&&x.col!=null);
+      const R=Math.max(...zone.map(x=>x.row),it.row),C=Math.max(...zone.map(x=>x.col),it.col);
+      if(R*C<=120){g='<div class="cg-grid" style="grid-template-columns:repeat('+C+',1fr)">';
+        for(let r=1;r<=R;r++)for(let c=1;c<=C;c++)g+='<div class="cg-cell'+(r===it.row&&c===it.col?' cg-hit':'')+'"></div>';
+        g+='</div>'}
+    }
+    const al=aliasesOf(it);
+    return '<div class="cg-res"><div class="cg-top"><b>'+hl(it.name,q)+'</b><span class="cg-loc">'+esc(locText(it))+'</span></div>'
+      +(al.length?'<div class="cg-al">'+al.map(a=>'<span class="cg-chip'+(match(a,q)>=0?' on':'')+'">'+hl(a,q)+'</span>').join('')+'</div>':'')
+      +(it.extra?'<div class="note">'+esc(it.extra)+'</div>':'')+g+'</div>';
+  }).join('')+(hits.length>100?'<div class="note">상위 100개만 표시해요. 검색어를 더 입력해보세요.</div>':'');
+}
+$('cq').addEventListener('input',render);
+$('creload').onclick=()=>load();
+window.cigOpen=()=>{if(!loaded)load()};
+})();
 </script>
 </body>
 </html>
