@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-:root{--bg:#F1F0F5;--paper:#FFFFFF;--ink:#1D1A24;--sub:#6A6574;--line:#DDD9E6;--purple:#652D90;--green:#2E9B3F;--tint:#EFE7F7;--red:#C8312B;
+:root{--bg:#F1F0F5;--paper:#FFFFFF;--ink:#1D1A24;--sub:#6A6574;--line:#DDD9E6;--purple:#652D90;--green:#2E9B3F;--tint:#EFE7F7;--red:#C8312B;--blue:#1E6BD6;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#14111A;--paper:#1E1A27;--ink:#EEEBF5;--sub:#A29CB0;--line:#332D42;--purple:#B88AE6;--green:#5FD070;--tint:#2B2140;--red:#FF7A72;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--bg:#14111A;--paper:#1E1A27;--ink:#EEEBF5;--sub:#A29CB0;--line:#332D42;--purple:#B88AE6;--green:#5FD070;--tint:#2B2140;--red:#FF7A72;--blue:#6FA8FF;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.6}
 .wrap{max-width:600px;margin:0 auto;padding:20px 16px 48px}
@@ -54,7 +54,8 @@ button:disabled{opacity:.6}
 .d.has{background:var(--tint)}
 .d.today{border-color:var(--purple);font-weight:900}
 .d.sel{outline:3px solid var(--green);outline-offset:1px}
-.d.sun{color:var(--red)}
+.d.sun,.wd.sun{color:var(--red)}
+.d.sat,.wd.sat{color:var(--blue)}
 .blank{visibility:hidden}
 .fld{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:2px}
 .fld input{width:120px}
@@ -82,12 +83,12 @@ button:disabled{opacity:.6}
 </div>
 
 <div id="cal" class="hide">
+<div class="card" id="detail"></div>
 <div class="card">
 <div class="mh"><button class="btn ghost" id="pm" aria-label="이전 달">‹</button><b id="mt"></b><button class="btn ghost" id="nm" aria-label="다음 달">›</button></div>
 <div class="grid" id="wds"></div><div class="grid" id="days" style="margin-top:4px"></div>
 <p class="note" id="msum" style="margin:10px 0 0"></p>
 </div>
-<div class="card" id="detail"></div>
 </div>
 </div>
 
@@ -111,9 +112,13 @@ const DEF={a:["유니폼·명찰 착용, 손 씻기","이전 근무자에게 인
 b:["손님께 먼저 인사하기","멤버십·할인 여부 묻기","음료·간편식 진열 채우기","계산대 주변과 바닥 정리"],
 c:["폐기 상품 정리","진열대 앞으로 당기기","쓰레기통 비우기","정산하고 시재 확인","다음 근무자에게 전달할 내용 메모"]};
 const OK=!FIREBASE_CONFIG.apiKey.startsWith("여기")&&!ROOM.startsWith("여기");
-let S={},R={},listsExist=false,editing=false,db=null;
+let S={},R={},listsExist=false,editing=false,db=null,RA=0,OFF=0,rt=null;
 GROUPS.forEach(([k])=>S[k]=DEF[k].map(t=>({t,d:false})));
 const $=id=>document.getElementById(id);
+const nowMs=()=>Date.now()+OFF;
+/* 체크는 '체크한 시각'으로 저장. 퇴근 기록 3분 뒤(RA)가 지나면 그 이전에 한 체크는 해제된 것으로 보임 */
+const isOn=o=>{const ts=o.d===true?1:(+o.d||0);return ts>0&&!(RA&&nowMs()>=RA&&ts<RA)};
+function arm(){clearTimeout(rt);const w=RA-nowMs();if(w>0)rt=setTimeout(()=>render(),w+300)}
 const errMsg=e=>{$('werr').textContent=String(e).includes('PERMISSION')?'저장 권한이 없어요. 데이터베이스 규칙과 저장 경로(ROOM)를 확인하세요.':'저장하지 못했어요. 연결을 확인하세요.'};
 const run=p=>{$('werr').textContent='';return Promise.resolve(p).catch(errMsg)};
 
@@ -126,8 +131,8 @@ GROUPS.forEach(([k,name])=>{const c=document.createElement('section');c.classNam
 const h=document.createElement('h2');h.textContent=name;c.append(h);
 if(!S[k].length){const e=document.createElement('div');e.className='empty';e.textContent='할 일이 없어요.';c.append(e)}
 S[k].forEach((o,i)=>{const r=document.createElement('div');r.className='it';const id=k+i;
-const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=!!o.d;cb.disabled=!editing;
-cb.onchange=()=>{o.d=cb.checked;saveGroup(k);upd()};
+const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=isOn(o);cb.disabled=!editing;
+cb.onchange=()=>{o.d=cb.checked?nowMs():false;saveGroup(k);upd()};
 const lb=document.createElement('label');lb.htmlFor=id;lb.textContent=o.t;r.append(cb,lb);
 if(editing){const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',o.t+' 삭제');
 x.onclick=()=>{S[k].splice(i,1);saveGroup(k);render()};r.append(x)}
@@ -139,20 +144,20 @@ f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v)return;S[k].p
 f.append(inp,b);c.append(f)}
 root.append(c)});
 $('banner').classList.toggle('hide',!editing);upd();drawCal()}
-function upd(){let n=0,t=0;GROUPS.forEach(([k])=>S[k].forEach(o=>{t++;if(o.d)n++}));
-$('prog').style.width=(t?n/t*100:0)+'%';$('pt').textContent=t?n+' / '+t+' 완료':'목록이 비어 있어요'}
+function upd(){let n=0,t=0;GROUPS.forEach(([k])=>S[k].forEach(o=>{t++;if(isOn(o))n++}));
+$('prog').style.width=(t?n/t*100:0)+'%';$('pt').textContent=(t?n+' / '+t+' 완료':'목록이 비어 있어요')+(RA>nowMs()?' · 곧 초기화돼요':'')}
 
 /* 달력 */
 const ds=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
 const mins=r=>{if(!r||!r.in||!r.out)return 0;const[a,b]=r.in.split(':').map(Number),[c,d]=r.out.split(':').map(Number);let x=c*60+d-(a*60+b);if(x<0)x+=1440;return Math.max(0,x-(+r.br||0))};
 const fm=x=>Math.floor(x/60)+'시간'+(x%60?' '+x%60+'분':'');
 const now=new Date();let Y=now.getFullYear(),M=now.getMonth();let sel=ds(Y,M,now.getDate());const todayS=sel;
-['일','월','화','수','목','금','토'].forEach(w=>{const e=document.createElement('div');e.className='wd';e.textContent=w;$('wds').append(e)});
+['일','월','화','수','목','금','토'].forEach((w,i)=>{const e=document.createElement('div');e.className='wd'+(i===0?' sun':i===6?' sat':'');e.textContent=w;$('wds').append(e)});
 function drawCal(){$('mt').textContent=Y+'년 '+(M+1)+'월';const days=$('days');days.innerHTML='';
 const first=new Date(Y,M,1).getDay(),n=new Date(Y,M+1,0).getDate();let tot=0,cnt=0;
 for(let i=0;i<first;i++){const b=document.createElement('div');b.className='blank';days.append(b)}
 for(let d=1;d<=n;d++){const s=ds(Y,M,d),r=R[s];const b=document.createElement('button');
-b.className='d'+(r?' has':'')+(s===todayS?' today':'')+(s===sel?' sel':'')+((first+d-1)%7===0?' sun':'');
+b.className='d'+(r?' has':'')+(s===todayS?' today':'')+(s===sel?' sel':'')+((first+d-1)%7===0?' sun':'')+((first+d-1)%7===6?' sat':'');
 const x=mins(r);if(r&&x){tot+=x;cnt++}
 b.innerHTML='<span>'+d+'</span>'+(r?'<small>'+(x?(x/60).toFixed(1).replace('.0','')+'h':'출근')+'</small>':'');
 b.setAttribute('aria-label',(M+1)+'월 '+d+'일'+(r?' 기록 있음':''));b.onclick=()=>{sel=s;drawCal()};days.append(b)}
@@ -168,7 +173,10 @@ detail.append(f);const q=id=>f.querySelector('#'+id);q('fi').value=r.in||'';q('f
 const hm=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
 q('ni').onclick=()=>q('fi').value=hm();q('no').onclick=()=>q('fo').value=hm();
 f.onsubmit=e=>{e.preventDefault();const v={in:q('fi').value,out:q('fo').value,br:q('fb').value,memo:q('fmm').value.trim()};
-if(!db)return;run((v.in||v.out||v.memo)?set(ref(db,ROOM+'/records/'+sel),v):remove(ref(db,ROOM+'/records/'+sel)))};
+if(!db)return;const prevOut=(R[sel]||{}).out;
+run((v.in||v.out||v.memo)?set(ref(db,ROOM+'/records/'+sel),v):remove(ref(db,ROOM+'/records/'+sel)));
+const t=new Date(),y=new Date(t.getTime()-864e5);
+if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||sel===ds(y.getFullYear(),y.getMonth(),y.getDate())))run(set(ref(db,ROOM+'/resetAt'),nowMs()+180000))};
 q('xd').onclick=()=>{if(db)run(remove(ref(db,ROOM+'/records/'+sel)))}}
 $('pm').onclick=()=>{M--;if(M<0){M=11;Y--}drawCal()};$('nm').onclick=()=>{M++;if(M>11){M=0;Y++}drawCal()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
@@ -194,6 +202,9 @@ onValue(ref(db,ROOM+'/lists'),snap=>{listsExist=snap.exists();const v=snap.val()
 GROUPS.forEach(([k])=>{const raw=v[k];
 S[k]=listsExist?(raw?(Array.isArray(raw)?raw:Object.values(raw)).filter(Boolean):[]):DEF[k].map(t=>({t,d:false}))});render()});
 onValue(ref(db,ROOM+'/records'),snap=>{R=snap.val()||{};drawCal()});
+onValue(ref(db,'.info/serverTimeOffset'),s=>{OFF=s.val()||0});
+onValue(ref(db,ROOM+'/resetAt'),s=>{RA=+s.val()||0;arm();render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
 render();
 </script>
