@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>CU 부곡스타점</title>
+<title>CU 상록럭키점</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -62,26 +62,20 @@ button:disabled{opacity:.6}
 .fld{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:2px}
 .fld input{width:120px}
 .big{font-size:22px;font-weight:900}
-
-.cg-q{width:100%;font-size:18px}
-.cg-res{padding:10px 0;border-bottom:1px dashed var(--line)}
-.cg-res:last-child{border:0}
-.cg-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.cg-loc{background:var(--tint);color:var(--purple);padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
-.cg-res mark{background:var(--tint);color:var(--purple);border-radius:3px}
-.cg-grid{display:grid;gap:3px;margin-top:8px}
-.cg-cell{height:18px;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
-.cg-cell.cg-hit{background:var(--green);border-color:var(--green)}
-.cg-al{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.cg-chip{font-size:12px;padding:1px 9px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
-.cg-chip.on{border-color:var(--purple);color:var(--purple)}
+.cam{position:relative;background:#000;border-radius:6px;overflow:hidden}
+.cam video{display:block;width:100%}
+.cam span{position:absolute;left:10%;top:35%;width:80%;height:30%;border:3px solid #fff;border-radius:8px}
+.ex-res{margin-top:10px;padding:14px;border-radius:6px;text-align:center;font-size:19px;font-weight:900;white-space:pre-line;background:var(--tint)}
+.ex-res.expired{background:#C62828;color:#fff}
+.ex-res.soon{background:#B84700;color:#fff}
+.ex-res.ok{background:#2E7D32;color:#fff}
+#exraw{margin-top:8px;word-break:break-all}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="wrap">
 <div class="stripe"></div>
-<h1 id="title" tabindex="0">CU 부곡스타점</h1>
+<h1 id="title" tabindex="0">CU 상록럭키점</h1>
 <p class="lead"><span class="dot" id="dot"></span><span id="st">연결 중</span></p>
 <div id="setup" class="banner hide"><p>코드의 FIREBASE_CONFIG와 ROOM을 내 설정으로 바꿔야 동작해요.</p></div>
 
@@ -90,7 +84,7 @@ button:disabled{opacity:.6}
 <div class="err" id="werr"></div>
 </div>
 
-<nav role="tablist"><button role="tab" aria-selected="true" data-t="chk">체크리스트</button><button role="tab" aria-selected="false" data-t="cal">달력</button><button role="tab" aria-selected="false" data-t="cig">담배 검색</button></nav>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="chk">체크리스트</button><button role="tab" aria-selected="false" data-t="cal">달력</button><button role="tab" aria-selected="false" data-t="exp">폐기파악</button></nav>
 
 <div id="chk">
 <div class="top"><div class="bar"><i id="prog"></i></div><div id="pt" class="note"></div></div>
@@ -105,13 +99,16 @@ button:disabled{opacity:.6}
 <p class="note" id="msum" style="margin:10px 0 0"></p>
 </div>
 </div>
-<div id="cig" class="hide">
+<div id="exp" class="hide">
 <div class="card">
-<input id="cq" class="cg-q" type="text" placeholder="이름, 한 글자, 초성 (예: ㅇㅅ)" autocomplete="off" aria-label="담배 검색">
-<div class="row" style="margin-top:8px;justify-content:space-between;align-items:center"><span id="cinfo" class="note"></span><button class="btn ghost" id="creload" type="button">새로고침</button></div>
-<div id="cst" class="note"></div>
+<h2>폐기파악</h2>
+<p class="note" style="margin:0 0 10px">포장의 소비기한·유통기한 글자를 네모 안에 맞춰주세요.</p>
+<div class="cam hide" id="excam"><video id="exv" playsinline muted></video><span></span></div>
+<div class="ex-res" id="exres" role="status">카메라를 켜거나 사진을 찍어주세요</div>
+<div class="row" style="margin-top:10px"><button type="button" class="btn" id="exgo">카메라 켜기</button><button type="button" class="btn ghost" id="exshot">사진 찍어 확인</button><input type="file" id="exfile" accept="image/*" capture="environment" class="hide"></div>
+<div class="note" id="exraw"></div>
+<p class="note" style="margin:10px 0 0">잘못 읽을 수 있어요. 폐기 전에 포장의 날짜를 직접 확인하세요.</p>
 </div>
-<div class="card" id="cres"></div>
 </div>
 </div>
 
@@ -215,7 +212,7 @@ if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||
 q('xd').onclick=()=>{if(db)run(remove(ref(db,ROOM+'/records/'+sel)))}}
 $('pm').onclick=()=>{M--;if(M<0){M=11;Y--}drawCal()};$('nm').onclick=()=>{M++;if(M>11){M=0;Y++}drawCal()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('cig').classList.toggle('hide',b.dataset.t!=='cig');$('rst').classList.toggle('hide',b.dataset.t!=='chk');if(b.dataset.t==='cig'&&window.cigOpen)window.cigOpen()});
+$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('exp').classList.toggle('hide',b.dataset.t!=='exp');$('rst').classList.toggle('hide',b.dataset.t!=='chk');if(b.dataset.t!=='exp'&&window.exStop)window.exStop()});
 
 /* 제목 길게 누르기 → 로그인 → 편집 */
 function toggleEdit(){editing=!editing;render()}
@@ -249,141 +246,152 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 render();
 </script>
 <script>
-/* ===== 담배 검색: 이 저장소에 올려둔 xlsx 파일을 자동으로 찾아 사용 ===== */
+/* ===== 폐기파악: 카메라로 날짜를 읽어 현재 시간과 비교 ===== */
 (function(){
-/* 파일명을 직접 지정하려면 여기에 적으세요 (예: '담배.xlsx'). 비워두면 자동 감지합니다. */
-const XLSX_FILE='';
-const FALLBACK=['담배.xlsx','cigarettes.xlsx','cigarette.xlsx','tobacco.xlsx','data.xlsx'];
-const CK='cu-cig-cache-v1';
+
+function makeDate(y, mo, d, h, mi) {
+  const dt = new Date(y, mo - 1, d, h, mi);
+  return dt.getMonth() === mo - 1 && dt.getDate() === d && h < 25 ? dt : null;
+}
+
+function findDates(text, now) {
+  const found = [];
+  // 연도 있음: 2026.12.25 / 26-12-25 / 2026년 12월 25일 / 20261225
+  // 연도 없음: 12.25 / 12/25 / 12월 25일
+  const re = /(?<!\d)(?:(20\d\d|\d\d)\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})|(20\d\d)(\d\d)(\d\d)|(\d{1,2})\s*[.\/월]\s*(\d{1,2}))(?!\d)\s*일?\.?(?:\s*(\d{1,2})\s*(?::\s*(\d\d)|시))?/g;
+  for (const line of text.split('\n')) {
+    let prevEnd = 0;
+    for (const m of line.matchAll(re)) {
+      let y = m[1] || m[4];
+      const mo = +(m[2] || m[5] || m[7]);
+      const d = +(m[3] || m[6] || m[8]);
+      const hasTime = m[9] !== undefined;
+      const h = hasTime ? +m[9] : 23;
+      const mi = hasTime ? +(m[10] || 0) : 59;
+      let date;
+      if (y) {
+        y = +y < 100 ? 2000 + +y : +y;
+        date = makeDate(y, mo, d, h, mi);
+      } else {
+        // 연도가 없으면 오늘과 가장 가까운 해로 판단 (연말연초 대비)
+        date = [-1, 0, 1]
+          .map(k => makeDate(now.getFullYear() + k, mo, d, h, mi))
+          .filter(Boolean)
+          .sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+      }
+      const end = m.index + m[0].length;
+      const before = line.slice(prevEnd, m.index);
+      const after = line.slice(end, end + 6);
+      prevEnd = end;
+      if (!date) continue;
+      const isExpiry = /(소비|유통)\s*기\s*한|까\s*지/.test(before) || /^\s*까\s*지/.test(after);
+      const isMade = !isExpiry && (/제\s*조|생\s*산|포\s*장/.test(before) || /^\s*(제조|생산)/.test(after));
+      found.push({ date, hasTime, isExpiry, isMade });
+    }
+  }
+  return found;
+}
+
+function judge(text, now) {
+  const all = findDates(text, now).filter(f => !f.isMade);
+  if (!all.length) return null;
+  const labeled = all.filter(f => f.isExpiry);
+  const list = labeled.length ? labeled : all;
+  // 날짜가 여러 개면 가장 늦은 날짜를 기한 후보로 보고, 직접 확인을 요청
+  const pick = list.reduce((a, b) => (b.date > a.date ? b : a));
+  const unsure = !labeled.length && new Set(all.map(f => +f.date)).size > 1;
+  const hours = (pick.date - now) / 36e5;
+  let status = hours < 0 ? 'expired' : hours <= 24 ? 'soon' : 'ok';
+  if (unsure && status !== 'expired') status = 'check';
+  return { ...pick, status, unsure };
+}
+
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let items=[],loaded=false,loading=false;
+const OCR='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let workerP=null,stream=null,gen=0,audio=null;
 
-const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
-const cho=c=>(c>="가"&&c<="힣")?CHO[Math.floor((c.charCodeAt(0)-44032)/588)]:c;
-const isJamo=c=>CHO.includes(c);
-function match(name,q){
-  const n=[...name.toLowerCase().replace(/\s/g,'')],k=[...q.toLowerCase().replace(/\s/g,'')];
-  if(!k.length)return -1;
-  for(let i=0;i+k.length<=n.length;i++){
-    let ok=true;
-    for(let j=0;j<k.length;j++){const a=n[i+j],b=k[j];if(!(a===b||(isJamo(b)&&cho(a)===b))){ok=false;break}}
-    if(ok)return i;
+function loadScript(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();
+  const s=document.createElement('script');s.src=OCR;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.append(s)})}
+function getWorker(){
+  workerP=workerP||loadScript().then(()=>Tesseract.createWorker(['kor','eng'])).catch(e=>{workerP=null;throw e});
+  return workerP;
+}
+function show(cls,msg){$('exres').className='ex-res '+cls;$('exres').textContent=msg}
+function alarm(){
+  if(navigator.vibrate)try{navigator.vibrate([300,100,300])}catch(e){}
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+0.5);
+}
+function initAudio(){const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A)audio=new A()}
+function report(r){
+  const p=n=>String(n).padStart(2,'0'),d=r.date;
+  const when=d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+(r.hasTime?' '+p(d.getHours())+':'+p(d.getMinutes()):'');
+  const title={expired:'⛔ 기한 지남! 폐기 대상',soon:'⚠️ 24시간 안에 만료',ok:'✅ 기한 남음',check:'❓ 직접 확인하세요'}[r.status];
+  show(r.status,title+'\n읽은 날짜: '+when+(r.unsure?'\n(날짜가 여러 개 보여요)':''));
+  if(r.status==='expired')alarm();
+}
+async function read(source,sx,sy,sw,sh){
+  const canvas=document.createElement('canvas'),scale=Math.min(2,1600/sw);
+  canvas.width=sw*scale;canvas.height=sh*scale;
+  const ctx=canvas.getContext('2d');ctx.filter='grayscale(1) contrast(1.6)';
+  ctx.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+  const worker=await getWorker();
+  const {data}=await worker.recognize(canvas);
+  return {text:data.text,result:judge(data.text,new Date())};
+}
+function stop(){
+  gen++;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;$('exv').srcObject=null;
+  $('excam').classList.add('hide');$('exgo').textContent='카메라 켜기';$('exraw').textContent='';
+  show('','카메라를 켜거나 사진을 찍어주세요');
+}
+async function loop(my){
+  const v=$('exv');let last='';
+  while(my===gen){
+    try{
+      const o=await read(v,v.videoWidth*.1,v.videoHeight*.35,v.videoWidth*.8,v.videoHeight*.3);
+      if(my!==gen)return;
+      const r=o.result,key=r?+r.date+r.status:'';
+      $('exraw').textContent='인식한 글자: '+o.text;
+      /* 두 번 연속 같은 결과일 때만 표시하고, 알림은 새 결과에 한 번만 */
+      if(r&&key===last){if($('exres').dataset.key!==key){$('exres').dataset.key=key;report(r)}}
+      else{delete $('exres').dataset.key;show('',r?'확인 중… 그대로 들고 계세요':'날짜를 못 읽었어요. 직접 확인하세요')}
+      last=key;
+    }catch(e){if(my!==gen)return;show('','인식 실패: 인터넷 연결을 확인하세요')}
+    await new Promise(res=>setTimeout(res,300));
   }
-  return -1;
 }
-const HEAD={name:['이름','품명','제품명','제품','상품명','상품','담배','name'],
-  zone:['구역','위치','선반','진열대','zone','location'],
-  row:['줄','행','단','row'],col:['칸','열','col'],
-  alias:['별명','별칭','약칭','애칭','alias']};
-function findCol(headers,keys){
-  const h=headers.map(x=>String(x||'').trim().toLowerCase());
-  for(const k of keys){const i=h.indexOf(k);if(i>=0)return i}
-  for(const k of keys){const i=h.findIndex(x=>x.includes(k));if(i>=0)return i}
-  return -1;
-}
-function parseBook(wb){
-  const out=[];let used=0;
-  for(const sn of wb.SheetNames){
-    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
-    const hi=rows.findIndex(r=>findCol(r,HEAD.name)>=0);
-    if(hi<0)continue;used++;
-    const hd=rows[hi],ci={};for(const k in HEAD)ci[k]=findCol(hd,HEAD[k]);
-    const known=new Set(Object.values(ci).filter(i=>i>=0));
-    for(const r of rows.slice(hi+1)){
-      const name=String(r[ci.name]==null?'':r[ci.name]).trim();if(!name)continue;
-      const num=i=>{if(i<0)return null;const v=parseInt(r[i]);return isNaN(v)?null:v};
-      const extra=[];hd.forEach((h,i)=>{if(!known.has(i)&&String(h).trim()&&String(r[i]).trim()!=='')extra.push(String(h).trim()+': '+String(r[i]).trim())});
-      out.push({name,zone:ci.zone>=0?String(r[ci.zone]).trim():(wb.SheetNames.length>1?sn:''),row:num(ci.row),col:num(ci.col),extra:extra.join(' · '),
-        alias:ci.alias>=0?String(r[ci.alias]).split(/[,;/、，\n]+/).map(x=>x.trim()).filter(Boolean):[]});
-    }
-  }
-  if(!used)throw new Error('“이름” 열이 있는 머리글을 찾지 못했어요');
-  return out;
-}
-
-/* GitHub Pages 주소(사용자.github.io/저장소/)에서 저장소 최상위의 xlsx 목록을 찾음 */
-async function ghList(){
-  const h=location.hostname;if(!h.endsWith('.github.io'))return [];
-  const owner=h.split('.')[0];
-  const seg=location.pathname.split('/').filter(Boolean)[0];
-  const repo=(seg&&!seg.includes('.'))?seg:owner+'.github.io';
-  const r=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/contents/',{headers:{Accept:'application/vnd.github+json'}});
-  if(!r.ok)return [];
-  const j=await r.json();
-  return j.filter(f=>f.type==='file'&&/\.xlsx$/i.test(f.name)).map(f=>f.name);
-}
-const score=n=>/담배|cig|tobacco/i.test(n)?1:0;
-function setSt(t,err){const e=$('cst');e.textContent=t;e.className=err?'err':'note'}
-
-async function load(){
-  if(loading)return;loading=true;setSt('엑셀 파일을 찾는 중…');
+$('exgo').onclick=async()=>{
+  if(stream){stop();return}
+  initAudio();const my=++gen;
+  show('','카메라 준비 중…');
   try{
-    if(typeof XLSX==='undefined')throw new Error('엑셀 라이브러리를 불러오지 못했어요. 네트워크를 확인하세요');
-    let names=XLSX_FILE?[XLSX_FILE]:[];
-    if(!names.length){
-      try{names=await ghList()}catch(e){names=[]}
-      names.sort((a,b)=>score(b)-score(a));
-      FALLBACK.forEach(n=>{if(!names.includes(n))names.push(n)});
-    }
-    let lastErr='';
-    for(const n of names){
-      try{
-        const r=await fetch(encodeURI(n)+'?t='+Date.now(),{cache:'no-store'});
-        if(!r.ok)continue;
-        const data=parseBook(XLSX.read(await r.arrayBuffer(),{type:'array'}));
-        if(!data.length)continue;
-        items=data;loaded=true;
-        try{localStorage.setItem(CK,JSON.stringify({n,items}))}catch(_){}
-        setSt(n+' · '+items.length+'개 불러옴');render();return;
-      }catch(e){lastErr=e.message}
-    }
-    throw new Error(lastErr||'xlsx 파일을 찾지 못했어요');
-  }catch(err){
-    try{const c=JSON.parse(localStorage.getItem(CK)||'null');
-      if(c&&c.items&&c.items.length){items=c.items;loaded=true;setSt('최신 파일을 불러오지 못해 저장된 목록을 쓰고 있어요 ('+c.items.length+'개)',true);render();return}}catch(_){}
-    setSt('불러오기 실패: '+err.message+'. 이 프로그램과 같은 GitHub 저장소 최상위에 xlsx 파일이 있는지 확인하세요.',true);
-    render();
-  }finally{loading=false}
-}
-
-const aliasesOf=it=>it.alias||[];
-function hl(name,q){
-  const s=match(name,q);if(s<0)return esc(name);
-  const chars=[...name],map=[];chars.forEach((c,i)=>{if(!/\s/.test(c))map.push(i)});
-  const len=[...q.replace(/\s/g,'')].length,a=map[s],b=map[s+len-1];
-  return esc(chars.slice(0,a).join(''))+'<mark>'+esc(chars.slice(a,b+1).join(''))+'</mark>'+esc(chars.slice(b+1).join(''));
-}
-function locText(it){
-  const p=[];if(it.zone)p.push(it.zone);
-  if(it.row!=null)p.push(it.row+'줄');if(it.col!=null)p.push(it.col+'칸');
-  return p.join(' · ')||'위치 정보 없음';
-}
-function render(){
-  const q=$('cq').value.trim(),box=$('cres');
-  if(!items.length){box.innerHTML='<div class="empty">'+(loading?'불러오는 중…':'불러온 담배 목록이 없어요.')+'</div>';$('cinfo').textContent='';return}
-  if(!q){$('cinfo').textContent='총 '+items.length+'개';box.innerHTML='<div class="empty">검색어를 입력하세요.</div>';return}
-  const hits=items.filter(it=>match(it.name,q)>=0||aliasesOf(it).some(a=>match(a,q)>=0));
-  $('cinfo').textContent=hits.length+'개 찾음';
-  if(!hits.length){box.innerHTML='<div class="empty">결과가 없어요.</div>';return}
-  box.innerHTML=hits.slice(0,100).map(it=>{
-    let g='';
-    if(it.row!=null&&it.col!=null){
-      const zone=items.filter(x=>x.zone===it.zone&&x.row!=null&&x.col!=null);
-      const R=Math.max(...zone.map(x=>x.row),it.row),C=Math.max(...zone.map(x=>x.col),it.col);
-      if(R*C<=120){g='<div class="cg-grid" style="grid-template-columns:repeat('+C+',1fr)">';
-        for(let r=1;r<=R;r++)for(let c=1;c<=C;c++)g+='<div class="cg-cell'+(r===it.row&&c===it.col?' cg-hit':'')+'"></div>';
-        g+='</div>'}
-    }
-    const al=aliasesOf(it);
-    return '<div class="cg-res"><div class="cg-top"><b>'+hl(it.name,q)+'</b><span class="cg-loc">'+esc(locText(it))+'</span></div>'
-      +(al.length?'<div class="cg-al">'+al.map(a=>'<span class="cg-chip'+(match(a,q)>=0?' on':'')+'">'+hl(a,q)+'</span>').join('')+'</div>':'')
-      +(it.extra?'<div class="note">'+esc(it.extra)+'</div>':'')+g+'</div>';
-  }).join('')+(hits.length>100?'<div class="note">상위 100개만 표시해요. 검색어를 더 입력해보세요.</div>':'');
-}
-$('cq').addEventListener('input',render);
-$('creload').onclick=()=>load();
-window.cigOpen=()=>{if(!loaded)load()};
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    if(my!==gen){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;$('excam').classList.remove('hide');$('exv').srcObject=s;$('exgo').textContent='카메라 끄기';
+    await $('exv').play();
+    if(my!==gen)return;
+    delete $('exres').dataset.key;
+    show('','글자 인식 준비 중… 처음엔 시간이 걸려요');
+    loop(my);
+  }catch(e){if(my!==gen)return;stop();show('','카메라를 열 수 없어요. 권한을 확인하거나 "사진 찍어 확인"을 쓰세요')}
+};
+$('exshot').onclick=()=>{initAudio();stop();$('exfile').click()};
+$('exfile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  const my=++gen;show('','읽는 중…');
+  try{
+    const img=await createImageBitmap(file);
+    const o=await read(img,0,0,img.width,img.height);
+    if(my!==gen)return;
+    $('exraw').textContent='인식한 글자: '+o.text;
+    o.result?report(o.result):show('','날짜를 못 읽었어요. 날짜 부분만 가까이 찍어주세요');
+  }catch(err){if(my===gen)show('','인식 실패: 다시 찍거나 인터넷 연결을 확인하세요')}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stop()});
+window.exStop=stop;
 })();
 </script>
 </body>
