@@ -63,7 +63,7 @@ button:disabled{opacity:.6}
 .fld input{width:120px}
 .big{font-size:22px;font-weight:900}
 .cam{position:relative;background:#000;border-radius:6px;overflow:hidden}
-.cam video{display:block;width:100%}
+.cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .cam span{position:absolute;left:10%;top:35%;width:80%;height:30%;border:3px solid #fff;border-radius:8px}
 .ex-res{margin-top:10px;padding:14px;border-radius:6px;text-align:center;font-size:19px;font-weight:900;white-space:pre-line;background:var(--tint)}
 .ex-res.expired{background:#C62828;color:#fff}
@@ -350,11 +350,28 @@ function report(r){
   show(r.status,title+'\n읽은 날짜: '+when+(r.unsure?'\n(날짜가 여러 개 보여요)':''));
   if(r.status==='expired')alarm();
 }
+function enhance(ctx,w,h){
+  const img=ctx.getImageData(0,0,w,h),d=img.data,hist=new Array(256).fill(0);
+  for(let i=0;i<d.length;i+=4){const g=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);d[i]=g;hist[g]++}
+  /* 가장 어두운 2%와 밝은 2%를 잘라내고 대비를 늘림 */
+  const cut=w*h*.02;let lo=0,hi=255;
+  for(let n=0;lo<255&&(n+=hist[lo])<cut;lo++);
+  for(let n=0;hi>0&&(n+=hist[hi])<cut;hi--);
+  const k=255/Math.max(40,hi-lo);
+  for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=(d[i]-lo)*k;
+  ctx.putImageData(img,0,0);
+}
+/* 화면에 보이는 4:3 영역 안의 네모 부분만 잘라냄 */
+function boxArea(vw,vh){
+  const w=Math.min(vw,vh*4/3),h=w*3/4;
+  return [(vw-w)/2+w*.1,(vh-h)/2+h*.35,w*.8,h*.3];
+}
 async function read(source,sx,sy,sw,sh){
-  const canvas=document.createElement('canvas'),scale=Math.min(2,1600/sw);
+  const canvas=document.createElement('canvas'),scale=Math.min(3,1400/sw);
   canvas.width=sw*scale;canvas.height=sh*scale;
-  const ctx=canvas.getContext('2d');ctx.filter='grayscale(1) contrast(1.6)';
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+  enhance(ctx,canvas.width,canvas.height);
   const worker=await getWorker();
   const {data}=await worker.recognize(canvas);
   return {text:data.text,result:judge(data.text,new Date())};
@@ -367,17 +384,17 @@ function stop(){
   show('','카메라를 켜거나 사진을 찍어주세요');
 }
 async function loop(my){
-  const v=$('exv');let last='';
+  const v=$('exv');let recent=[];
   while(my===gen){
     try{
-      const o=await read(v,v.videoWidth*.1,v.videoHeight*.35,v.videoWidth*.8,v.videoHeight*.3);
+      const o=await read(v,...boxArea(v.videoWidth,v.videoHeight));
       if(my!==gen)return;
       const r=o.result,key=r?+r.date+r.status:'';
       $('exraw').textContent='인식한 글자: '+o.text;
       /* 두 번 연속 같은 결과일 때만 표시하고, 알림은 새 결과에 한 번만 */
-      if(r&&key===last){if($('exres').dataset.key!==key){$('exres').dataset.key=key;report(r)}}
-      else{delete $('exres').dataset.key;show('',r?'확인 중… 그대로 들고 계세요':'날짜를 못 읽었어요. 직접 확인하세요')}
-      last=key;
+      recent=recent.concat(key).slice(-5);
+      if(r&&recent.filter(k=>k===key).length>=2){if($('exres').dataset.key!==key){$('exres').dataset.key=key;report(r)}}
+      else if(r||!recent.some(Boolean)){delete $('exres').dataset.key;show('',r?'확인 중… 그대로 들고 계세요':'날짜를 못 읽었어요. 15~20cm 떨어져 맞춰보세요')}
     }catch(e){if(my!==gen)return;show('','인식 실패: 인터넷 연결을 확인하세요')}
     await new Promise(res=>setTimeout(res,300));
   }
@@ -391,6 +408,12 @@ $('exgo').onclick=async()=>{
     if(my!==gen){s.getTracks().forEach(t=>t.stop());return}
     stream=s;$('excam').classList.remove('hide');$('exv').srcObject=s;$('exgo').textContent='카메라 끄기';
     await $('exv').play();
+    try{
+      const t=s.getVideoTracks()[0],cap=t.getCapabilities?t.getCapabilities():{},adv={};
+      if(cap.zoom)adv.zoom=Math.min(2,cap.zoom.max);
+      if(cap.focusMode&&cap.focusMode.includes('continuous'))adv.focusMode='continuous';
+      if(Object.keys(adv).length)await t.applyConstraints({advanced:[adv]});
+    }catch(e){}
     if(my!==gen)return;
     delete $('exres').dataset.key;
     show('','글자 인식 준비 중… 처음엔 시간이 걸려요');
@@ -404,7 +427,8 @@ $('exfile').onchange=async e=>{
   const my=++gen;show('','읽는 중…');
   try{
     const img=await createImageBitmap(file);
-    const o=await read(img,0,0,img.width,img.height);
+    let o=await read(img,img.width*.1,img.height*.3,img.width*.8,img.height*.4);
+    if(!o.result)o=await read(img,0,0,img.width,img.height);
     if(my!==gen)return;
     $('exraw').textContent='인식한 글자: '+o.text;
     o.result?report(o.result):show('','날짜를 못 읽었어요. 날짜 부분만 가까이 찍어주세요');
