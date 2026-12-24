@@ -2,229 +2,64 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>CU 상록럭키점</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CU 알바 교육 노트</title>
 <style>
-:root{--bg:#F1F0F5;--paper:#FFFFFF;--ink:#1D1A24;--sub:#6A6574;--line:#DDD9E6;--purple:#652D90;--green:#2E9B3F;--tint:#EFE7F7;--red:#C8312B;--blue:#1E6BD6;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#14111A;--paper:#1E1A27;--ink:#EEEBF5;--sub:#A29CB0;--line:#332D42;--purple:#B88AE6;--green:#5FD070;--tint:#2B2140;--red:#FF7A72;--blue:#6FA8FF;color-scheme:dark}}
+:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#17202c;--sub:#566172;--brand:#652d90;--tag:#5f7d16;--warn:#b42318;--line:#dce1e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#eef1f6;--sub:#a9b3c2;--brand:#c59be8;--tag:#b5d957;--warn:#ff8a80;--line:#303845}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.6}
-.wrap{max-width:600px;margin:0 auto;padding:20px 16px 48px}
-.stripe{height:10px;background:linear-gradient(90deg,var(--purple) 0 50%,var(--green) 50%);border-radius:2px}
-h1{font-size:28px;font-weight:900;margin:16px 0 4px;letter-spacing:-.02em;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:default}
-.lead{color:var(--sub);margin:0 0 12px;font-size:14px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:5px}
-.dot.on{background:var(--green)}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px 18px;margin-top:12px}
-.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5}
-.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .25s}
-.note{font-size:13px;color:var(--sub)}
-h2{font-size:17px;margin:0 0 6px;color:var(--purple)}
-nav{display:flex;gap:6px;margin-top:8px}
-nav button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-weight:500;padding:8px 18px;border-radius:999px;cursor:pointer}
-nav button[aria-selected="true"]{background:var(--purple);color:var(--paper);border-color:var(--purple)}
-.it{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
-.it input{width:20px;height:20px;margin-top:4px;accent-color:var(--green);flex:none}
-.it label{flex:1}
-.it input:checked+label{color:var(--sub);text-decoration:line-through}
-.edit .it label{cursor:pointer}
-.del{flex:none;background:none;border:0;color:var(--sub);font:inherit;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:4px}
-.mv{font-size:14px;padding:6px 8px}
-.mv:disabled{opacity:.25;cursor:default}
-.add{display:flex;gap:8px;margin-top:12px}
-input[type=text],input[type=time],input[type=number],input[type=email],input[type=password]{font:inherit;padding:9px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
-.add input{flex:1}
-.btn{font:inherit;font-weight:700;border:0;background:var(--purple);color:var(--paper);padding:9px 14px;border-radius:6px;cursor:pointer}
-.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:500;padding:6px 12px}
-.banner{background:var(--tint);border:1.5px solid var(--purple);border-radius:6px;padding:12px;margin-top:12px}
-.banner p{margin:0 0 8px;font-weight:500}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
-button:focus-visible,input:focus-visible,h1:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-button:disabled{opacity:.6}
-.empty{color:var(--sub);padding:8px 0;font-size:14px}
-.err{color:var(--red);font-size:14px;margin-top:8px}
-.hide{display:none}
-.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.mh b{font-size:18px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.wd{text-align:center;font-size:12px;color:var(--sub)}
-.d{aspect-ratio:1/1.1;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;font:inherit;font-size:14px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-.d small{font-size:11px;color:var(--green);font-weight:700;margin-top:auto}
-.d.has{background:var(--tint)}
-.d.today{border-color:var(--purple);font-weight:900}
-.d.sel{outline:3px solid var(--green);outline-offset:1px}
-.d.sun,.wd.sun{color:var(--red)}
-.d.sat,.wd.sat{color:var(--blue)}
-.blank{visibility:hidden}
-.fld{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:2px}
-.fld input{width:120px}
-.big{font-size:22px;font-weight:900}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:600px;margin:auto;padding:24px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 16px;color:var(--brand)}
+h2{font-size:1.1rem;margin:28px 0 8px;border-bottom:3px solid var(--brand);padding-bottom:4px}
+section,.times{background:var(--card);border-radius:8px}
+section{padding:4px 16px;border:1px solid var(--line)}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);overflow:hidden}
+.times div{background:var(--card);padding:14px}
+.times b{display:block;font-size:1.6rem;color:var(--warn);font-variant-numeric:tabular-nums}
+.must{color:var(--warn);font-weight:700}
+li{margin:8px 0}
+ul,ol{padding-left:20px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<div class="stripe"></div>
-<h1 id="title" tabindex="0">CU 상록럭키점</h1>
-<p class="lead"><span class="dot" id="dot"></span><span id="st">연결 중</span></p>
-<div id="setup" class="banner hide"><p>코드의 FIREBASE_CONFIG와 ROOM을 내 설정으로 바꿔야 동작해요.</p></div>
+<main>
+<h1>CU 알바 교육 노트</h1>
 
-<div id="banner" class="banner hide">
-<div class="row"><button class="btn" id="done">저장</button><button class="btn ghost" id="rst">체크 모두 지우기</button></div>
-<div class="err" id="werr"></div>
+<div class="times">
+<div><b>22:00</b>샌드위치, 햄버거 폐기</div>
+<div><b>23:50~55</b>상온 빵, 냉장 빵, 디저트 폐기<br>(24시 5~10분 전)</div>
 </div>
 
-<nav role="tablist"><button role="tab" aria-selected="true" data-t="chk">체크리스트</button><button role="tab" aria-selected="false" data-t="cal">달력</button></nav>
+<h2>꼭 기억하기</h2>
+<section><ul>
+<li>PDA 검수 후 <span class="must">‘검수완료’ 말고 ‘이전’만</span> 누르기</li>
+<li>틈틈이 <span class="must">담배 위치</span> 암기</li>
+<li><span class="must">현금 할인상품</span> 암기</li>
+</ul></section>
 
-<div id="chk">
-<div class="top"><div class="bar"><i id="prog"></i></div><div id="pt" class="note"></div></div>
-<div id="lists"></div>
-</div>
+<h2>현금 할인상품 판매</h2>
+<section><ul>
+<li>계좌이체 또는 현금으로만 받기</li>
+<li>포스기에 <span class="must">입력하지 않기</span></li>
+<li>받은 현금은 좌측 포스기 제일 오른쪽 끝에 두기</li>
+<li>종이에 <span class="must">상품, 가격, 결제방법</span> 작성</li>
+</ul></section>
 
-<div id="cal" class="hide">
-<div class="card" id="detail"></div>
-<div class="card">
-<div class="mh"><button class="btn ghost" id="pm" aria-label="이전 달">‹</button><b id="mt"></b><button class="btn ghost" id="nm" aria-label="다음 달">›</button></div>
-<div class="grid" id="wds"></div><div class="grid" id="days" style="margin-top:4px"></div>
-<p class="note" id="msum" style="margin:10px 0 0"></p>
-</div>
-</div>
-</div>
+<h2>계좌이체 결제 방법</h2>
+<section><ol>
+<li>포스에서 현금 일시불로 결제하고 영수증 출력</li>
+<li>좌측 포스기에서 ‘잔돈변환’ 누르기</li>
+<li>해당 금액만큼 주 포스기에 현금 채우기</li>
+<li>영수증에 “계좌이체”라고 적어서 붙여두기 (종이에 작성)</li>
+</ol></section>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getDatabase,ref,onValue,set,remove} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-/* ===== 여기에 Firebase 웹 앱 설정을 붙여 넣으세요 ===== */
-const FIREBASE_CONFIG={
- apiKey:"AIzaSyAl4kE5DdVCXJEvOxpmWt_tSc9RRyFqOrs",
- databaseURL:"https://cu123-9cf44-default-rtdb.firebaseio.com",
- projectId:"cu123-9cf44",
- appId:"1:646642064135:web:00a03757e36e88860a03a2"
-};
-/* 저장 경로: 아무도 짐작 못 할 긴 문자로 바꾸세요 (예: cu_k7x2q9m4w8) */
-const ROOM="cu_e7gpan0w1n9kkq";
-/* ============================================== */
-
-const GROUPS=[["a","체크리스트"]];
-const DEF={a:["유니폼·명찰 착용, 손 씻기","이전 근무자에게 인수인계 듣기","시재 확인(전 근무자와 함께)","포스기와 카드 단말기 확인","유통기한 임박 상품 확인","손님께 먼저 인사하기","멤버십·할인 여부 묻기","음료·간편식 진열 채우기","계산대 주변과 바닥 정리","폐기 상품 정리","진열대 앞으로 당기기","쓰레기통 비우기","정산하고 시재 확인","다음 근무자에게 전달할 내용 메모"]};
-const OK=!FIREBASE_CONFIG.apiKey.startsWith("여기")&&!ROOM.startsWith("여기");
-let S={},R={},listsExist=false,editing=false,db=null,RA=0,OFF=0,rt=null,curDate=null,DKEYS=[],legacyFmt=false;
-GROUPS.forEach(([k])=>S[k]=DEF[k].map(t=>({t,d:false})));
-const $=id=>document.getElementById(id);
-const nowMs=()=>Date.now()+OFF;
-/* 데이터베이스에는 한국표준시 문자열(예: 2026-12-18 23:45:12)로 기록 */
-const kst=ms=>new Date(ms+9*36e5).toISOString().slice(0,19).replace('T',' ');
-const unkst=v=>typeof v==='string'?(Date.parse(v.replace(' ','T')+'+09:00')||0):(v===true?1:(+v||0));
-/* 체크는 '체크한 시각'으로 저장. 퇴근 기록 3분 뒤(RA)가 지나면 그 이전에 한 체크는 해제된 것으로 보임 */
-const isOn=o=>{const ts=unkst(o.d);return ts>0&&!(RA&&nowMs()>=RA&&ts<RA)};
-function arm(){clearTimeout(rt);const w=RA-nowMs();if(w>0)rt=setTimeout(()=>render(),w+300)}
-const errMsg=e=>{$('werr').textContent=String(e).includes('PERMISSION')?'저장 권한이 없어요. 데이터베이스 규칙과 저장 경로(ROOM)를 확인하세요.':'저장하지 못했어요. 연결을 확인하세요.'};
-const run=p=>{$('werr').textContent='';return Promise.resolve(p).catch(errMsg)};
-
-/* 저장 모양: lists → 날짜 → "01 항목" : "체크한 시각" (한국표준시). 퇴근 후 초기화되면 다음 체크부터 새 날짜로 기록 */
-const BAD={'.':'．','$':'＄','#':'＃','[':'［',']':'］','/':'／'};
-const mkKey=(t,i)=>String(i+1).padStart(2,'0')+' '+t.replace(/[.$#\[\]\/]/g,c=>BAD[c]);
-const maxTs=()=>Math.max(0,...S.a.map(o=>{const t=unkst(o.d);return t>1?t:0}));
-const isStale=()=>RA&&nowMs()>=RA&&maxTs()>0&&maxTs()<RA;
-function newDateKey(){const base=kst(nowMs()).slice(0,10);let k=base,n=2;while(DKEYS.includes(k))k=base+' ('+(n++)+')';return k}
-function ensureFresh(){if(isStale()){S.a.forEach(o=>o.d=false);curDate=newDateKey()}else if(!curDate)curDate=newDateKey()}
-function saveGroup(){if(!db)return;ensureFresh();const o={};
-S.a.forEach((it,i)=>{const ts=unkst(it.d);o[mkKey(it.t,i)]=ts>1?kst(ts):'미체크'});
-if(!S.a.length)o['비어 있음']='';
-if(legacyFmt){legacyFmt=false;return run(set(ref(db,ROOM+'/lists'),{[curDate]:o}))}
-return run(set(ref(db,ROOM+'/lists/'+curDate),o))}
-
-function render(){const root=$('lists');root.innerHTML='';root.className=editing?'edit':'';
-GROUPS.forEach(([k,name])=>{const c=document.createElement('section');c.className='card';
-const h=document.createElement('h2');h.textContent=name;c.append(h);
-if(!S[k].length){const e=document.createElement('div');e.className='empty';e.textContent='할 일이 없어요.';c.append(e)}
-S[k].forEach((o,i)=>{const r=document.createElement('div');r.className='it';const id=k+i;
-const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=isOn(o);cb.disabled=!editing;
-cb.onchange=()=>{ensureFresh();o.d=cb.checked?kst(nowMs()):false;saveGroup();upd()};
-const lb=document.createElement('label');lb.htmlFor=id;lb.textContent=o.t;r.append(cb,lb);
-if(editing){[['▲',-1,'위로'],['▼',1,'아래로']].forEach(([ch,dir,w])=>{const m=document.createElement('button');m.className='del mv';m.textContent=ch;m.setAttribute('aria-label',o.t+' '+w+' 이동');
-const j=i+dir;m.disabled=j<0||j>=S[k].length;m.onclick=()=>{ensureFresh();[S[k][i],S[k][j]]=[S[k][j],S[k][i]];saveGroup();render()};r.append(m)});
-const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label',o.t+' 삭제');
-x.onclick=()=>{ensureFresh();S[k].splice(i,1);saveGroup();render()};r.append(x)}
-c.append(r)});
-if(editing){const f=document.createElement('form');f.className='add';
-const inp=document.createElement('input');inp.type='text';inp.placeholder='할 일 추가';inp.maxLength=80;inp.setAttribute('aria-label',name+'에 할 일 추가');
-const b=document.createElement('button');b.type='submit';b.className='btn';b.textContent='추가';
-f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S[k].length>=99)return;ensureFresh();S[k].push({t:v,d:false});saveGroup();render()};
-f.append(inp,b);c.append(f)}
-root.append(c)});
-$('banner').classList.toggle('hide',!editing);upd();drawCal()}
-function upd(){let n=0,t=0;GROUPS.forEach(([k])=>S[k].forEach(o=>{t++;if(isOn(o))n++}));
-$('prog').style.width=(t?n/t*100:0)+'%';$('pt').textContent=(t?n+' / '+t+' 완료':'목록이 비어 있어요')+(RA>nowMs()?' · 곧 초기화돼요':'')}
-
-/* 달력 */
-const ds=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-const mins=r=>{if(!r||!r.in||!r.out)return 0;const[a,b]=r.in.split(':').map(Number),[c,d]=r.out.split(':').map(Number);let x=c*60+d-(a*60+b);if(x<0)x+=1440;return Math.max(0,x-(+r.br||0))};
-const fm=x=>Math.floor(x/60)+'시간'+(x%60?' '+x%60+'분':'');
-const now=new Date();let Y=now.getFullYear(),M=now.getMonth();let sel=ds(Y,M,now.getDate());const todayS=sel;
-['일','월','화','수','목','금','토'].forEach((w,i)=>{const e=document.createElement('div');e.className='wd'+(i===0?' sun':i===6?' sat':'');e.textContent=w;$('wds').append(e)});
-function drawCal(){$('mt').textContent=Y+'년 '+(M+1)+'월';const days=$('days');days.innerHTML='';
-const first=new Date(Y,M,1).getDay(),n=new Date(Y,M+1,0).getDate();let tot=0,cnt=0;
-for(let i=0;i<first;i++){const b=document.createElement('div');b.className='blank';days.append(b)}
-for(let d=1;d<=n;d++){const s=ds(Y,M,d),r=R[s];const b=document.createElement('button');
-b.className='d'+(r?' has':'')+(s===todayS?' today':'')+(s===sel?' sel':'')+((first+d-1)%7===0?' sun':'')+((first+d-1)%7===6?' sat':'');
-const x=mins(r);if(r&&x){tot+=x;cnt++}
-b.innerHTML='<span>'+d+'</span>'+(r?'<small>'+(x?(x/60).toFixed(1).replace('.0','')+'h':'출근')+'</small>':'');
-b.setAttribute('aria-label',(M+1)+'월 '+d+'일'+(r?' 기록 있음':''));b.onclick=()=>{sel=s;drawCal()};days.append(b)}
-$('msum').textContent=cnt?'이번 달 '+cnt+'일 근무, 합계 '+fm(tot):'이번 달 기록이 없어요.';drawDetail()}
-function drawDetail(){const detail=$('detail');const r=R[sel]||{};const dt=new Date(sel+'T00:00');
-detail.innerHTML='';const h=document.createElement('h2');h.textContent=(dt.getMonth()+1)+'월 '+dt.getDate()+'일 ('+'일월화수목금토'[dt.getDay()]+')';detail.append(h);
-if(!editing){const p=document.createElement('div');
-if(!r.in&&!r.out&&!r.memo)p.innerHTML='<span class="empty">기록이 없어요.</span>';
-else p.innerHTML='<div>출근 <b>'+(r.in||'-')+'</b> · 퇴근 <b>'+(r.out||'-')+'</b>'+(+r.br?' · 휴게 '+r.br+'분':'')+'</div>'+(mins(r)?'<div class="big">'+fm(mins(r))+'</div>':'')+'<div class="note" id="mm"></div>';
-detail.append(p);const mm=p.querySelector('#mm');if(mm)mm.textContent=r.memo||'';return}
-const f=document.createElement('form');f.innerHTML='<div class="row"><label class="fld">출근<input type="time" id="fi"></label><label class="fld">퇴근<input type="time" id="fo"></label><label class="fld">휴게(분)<input type="number" id="fb" min="0" inputmode="numeric" style="width:90px"></label></div><div class="row" style="margin-top:8px"><label class="fld" style="flex:1">메모<input type="text" id="fmm" maxlength="60" style="width:100%"></label></div><div class="row" style="margin-top:10px"><button type="button" class="btn ghost" id="ni">지금 출근</button><button type="button" class="btn ghost" id="no">지금 퇴근</button><button class="btn" type="submit">저장</button><button type="button" class="btn ghost" id="xd">기록 지우기</button></div>';
-detail.append(f);const q=id=>f.querySelector('#'+id);q('fi').value=r.in||'';q('fo').value=r.out||'';q('fb').value=r.br||'';q('fmm').value=r.memo||'';
-const hm=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
-q('ni').onclick=()=>q('fi').value=hm();q('no').onclick=()=>q('fo').value=hm();
-f.onsubmit=e=>{e.preventDefault();const v={in:q('fi').value,out:q('fo').value,br:q('fb').value,memo:q('fmm').value.trim()};
-if(!db)return;const prevOut=(R[sel]||{}).out;
-run((v.in||v.out||v.memo)?set(ref(db,ROOM+'/records/'+sel),v):remove(ref(db,ROOM+'/records/'+sel)));
-const t=new Date(),y=new Date(t.getTime()-864e5);
-if(v.out&&v.out!==prevOut&&(sel===ds(t.getFullYear(),t.getMonth(),t.getDate())||sel===ds(y.getFullYear(),y.getMonth(),y.getDate())))run(set(ref(db,ROOM+'/resetAt'),kst(nowMs()+180000)))};
-q('xd').onclick=()=>{if(db)run(remove(ref(db,ROOM+'/records/'+sel)))}}
-$('pm').onclick=()=>{M--;if(M<0){M=11;Y--}drawCal()};$('nm').onclick=()=>{M++;if(M>11){M=0;Y++}drawCal()};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-$('chk').classList.toggle('hide',b.dataset.t!=='chk');$('cal').classList.toggle('hide',b.dataset.t!=='cal');$('rst').classList.toggle('hide',b.dataset.t!=='chk')});
-
-/* 제목 길게 누르기 → 로그인 → 편집 */
-function toggleEdit(){editing=!editing;render()}
-let timer=null;const T=$('title');
-T.addEventListener('pointerdown',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}toggleEdit()},700)});
-['pointerup','pointerleave','pointercancel'].forEach(e=>T.addEventListener(e,()=>clearTimeout(timer)));
-T.addEventListener('contextmenu',e=>e.preventDefault());
-T.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.shiftKey)toggleEdit()});
-$('done').onclick=()=>{editing=false;render()};
-$('rst').onclick=()=>{S.a.forEach(o=>o.d=false);saveGroup()};
-
-/* Firebase 연결 */
-if(!OK){$('setup').classList.remove('hide');$('st').textContent='설정 필요'}
-else{
-const app=initializeApp(FIREBASE_CONFIG);db=getDatabase(app);
-onValue(ref(db,'.info/connected'),s=>{const on=!!s.val();$('dot').classList.toggle('on',on);$('st').textContent=on?'실시간 연결됨':'연결 끊김'});
-onValue(ref(db,ROOM+'/lists'),snap=>{listsExist=snap.exists();const v=snap.val()||{};
-const toArr=raw=>raw?(Array.isArray(raw)?raw:Object.values(raw)).filter(Boolean):[];
-const parse=o=>Object.entries(o||{}).filter(([k])=>/^\d\d /.test(k)).sort((x,y)=>x[0].localeCompare(y[0])).map(([k,val])=>({t:k.slice(3),d:unkst(val)>1?val:false}));
-DKEYS=Object.keys(v).filter(k=>/^\d{4}-\d\d-\d\d/.test(k)).sort();legacyFmt=false;curDate=null;
-if(!listsExist)S.a=DEF.a.map(t=>({t,d:false}));
-else if(DKEYS.length){curDate=DKEYS[DKEYS.length-1];S.a=parse(v[curDate])}
-else if(typeof v.a==='object'||typeof v.b==='object'||typeof v.c==='object'){legacyFmt=true;S.a=[...toArr(v.a),...toArr(v.b),...toArr(v.c)]}
-else{legacyFmt=true;S.a=parse(v)}
-render()});
-onValue(ref(db,ROOM+'/records'),snap=>{R=snap.val()||{};drawCal()});
-onValue(ref(db,'.info/serverTimeOffset'),s=>{OFF=s.val()||0});
-onValue(ref(db,ROOM+'/resetAt'),s=>{RA=unkst(s.val());arm();render()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
-}
-render();
-</script>
+<h2>담배 재고</h2>
+<section><ul>
+<li>하나만 남았을 때 채우기 (그래야 보루가 남지 않고 다 들어감)</li>
+<li>채우고 나온 비닐은 플라스틱류로 분리수거 (절약)</li>
+</ul></section>
+</main>
 </body>
 </html>
